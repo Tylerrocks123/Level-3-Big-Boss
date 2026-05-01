@@ -4,23 +4,42 @@ var player;
 var timer;
 var interval = 1000/60;
 
+var frictionX = 0.9;
+var frictionY = 0.8;
+var gravity = 1;
+
 canvas = document.getElementById("canvas");
 context = canvas.getContext("2d");
+context.font = "30px Arial";
 
 //player = new GameObject(100,canvas.height/2,100,100,"#eeea1e");
 //npc1 = new GameObject(300,canvas.height/2,100,100,"#1eaeff");
 //npc2 = new GameObject(600,canvas.height/2,100,100,"#df1eaf");
-player1 = new GameObject(0,canvas.height/2,30,100,"#00ff00");
+player1 = new GameObject(0, canvas.height - 15, 150, 30, "#00ff00");
 ball = new GameObject(50,canvas.height/2,100,100,"#00ff00");
 player1.vx = 0;
 player1.vy = 0;
 ball.vx = 5;
-ball.vy = 0;
+ball.vy = 16;
+player1.ax = 1;
+player1.force = 1.5;
+ball.force = 10;
+Score = 0;
 
 timer = setInterval(animate, interval);
 
+
+
 function animate()
 {
+
+
+    doHandleAcceleration();
+    doHandleFriction();
+    doHandleGravity();
+    player1.move();
+    doCheckBottomBounds();
+    
     /*
     context.clearRect(0,0,canvas.width,canvas.height);
 
@@ -83,6 +102,8 @@ else
 }
 */
 context.clearRect(0,0,canvas.width,canvas.height);
+context.fillStyle = "black";
+context.fillText("Score: " + Score,50,50);
 
 ball.move();
     if (ball.x > canvas.width - ball.width/2)
@@ -90,17 +111,16 @@ ball.move();
     ball.x = canvas.width - ball.width/2;
     ball.vx *= -1;
     }
-    if (ball.x < 0 - ball.width/2)
+    if (ball.x < ball.width/2)
     {
-    ball.x = canvas.width / 2;
-    ball.y = canvas.height / 2;
-    ball.vx = 4;
-    ball.vy = 0;
+    ball.x = ball.width/2;
+    ball.vx *= -1;
     }
     if (ball.y > canvas.height - ball.height/2)
     {
     ball.y = canvas.height - ball.height/2;
     ball.vy *= -1;
+    Score = 0;
     }
     if (ball.y < ball.height/2)
     {
@@ -108,47 +128,104 @@ ball.move();
     ball.vy *= -1;
     }
 
-    if(ball.collisionCheck(player1))
+    if (ball.collisionCheck(player1) && ball.vy > 0)
     {
-        ball.x = player1.right() + ball.width/2;
+        Score++;
+        ball.y = player1.top() - ball.height/2;
+          ball.vy = -ball.vy;
+        if (ball.x < player1.x - player1.width/3)
+            {
+                // outer left
+                ball.vx = -ball.force;
+            }
+        else if (ball.x < player1.x)
+            {
+                // inner left
+                ball.vx = -ball.force;
+            }
+        else if (ball.x > player1.x + player1.width/3)
+            {
+                // outer right
+                ball.vx = ball.force;
+            }
+        else if (ball.x > player1.x)
+            {
+                // inner right
+                ball.vx = ball.force;
+            }
+        else
+            {
+                // center
+                ball.vx = 0;
+            }
+    }
 
-    if(ball.y < player1.y - player1.height/6)
+
+        function doHandleAcceleration()
+{
+        if (d)
+        {
+            player1.vx += player1.ax * player1.force;
+        }
+            if (a)
+        {
+            player1.vx += player1.ax * -player1.force;
+        }
+}
+
+function doHandleFriction()
+{
+    player1.vx *= frictionX;
+}
+
+function doHandleGravity()
+{
+    //player1.vy += gravity;
+    ball.vy += gravity;
+}
+
+function doUpdatePosition()
+{
+    player1.x += player1.vx;
+    player1.y += player1.vy;
+}
+
+function doCheckBottomBounds()
+{
+    if (player1.y > canvas.height - player1.height/2)
     {
-        ball.vx = 4;
-        ball.vy = -4;
+        player1.y = canvas.height - player1.height/2;
+        player1.vy = 0;
     }
-    else if(ball.y > player1.y + player1.height/6)
-    {
-        ball.vx = 4;
-        ball.vy = 4;
-    }
-    else
-    {
-        ball.vx = 4;
-        ball.vy = 0;
-    }
-    }
+}
 
+context.strokeStyle = "yellow";
+context.lineWidth = 5;
+context.beginPath();
+context.moveTo(player1.x, player1.y);
+context.lineTo(ball.x, ball.y);
+context.stroke();
 
-    if(w)
-    {
-        player1.y -= 4;
-    }
-    if(s)
-    {
-        player1.y += 4;
-    }
-
-
-
-      if(player1.top() < 0)
+    if(player1.top() < 0)
     {
         player1.y = player1.height / 2;
     }
-        if(player1.bottom() > canvas.height)
+    if(player1.bottom() > canvas.height)
     {
         player1.y = canvas.height - player1.height / 2;
     }
+    if (player1.x < player1.width / 2)
+    {
+        player1.x = player1.width / 2;
+        player1.vx = 0;
+    }
+
+
+if (player1.x > canvas.width - player1.width / 2)
+{
+    player1.x = canvas.width - player1.width / 2;
+    player1.vx = 0;
+}
     //player.drawCircle();
     //npc1.drawCircle();
     //npc2.drawCircle();
